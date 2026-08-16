@@ -15,7 +15,7 @@ Description : FinalAction.hpp
 #include <cstdint>
 #include <exception>
 
-namespace final_action
+namespace utilities::final_action
 {
     template<typename Fn>
     struct [[nodiscard]] ScopeExit
@@ -39,7 +39,7 @@ namespace final_action
             if (callOnExit) {
                 exitFunction();
             }
-        }
+        }   
 
         constexpr void release() noexcept {
             callOnExit = false;
@@ -65,7 +65,7 @@ namespace final_action
 }
 
 
-namespace final_action
+namespace utilities::final_action
 {
     template<typename Fn>
     struct [[nodiscard]] ScopeFail
@@ -114,7 +114,7 @@ namespace final_action
     }
 }
 
-namespace final_action
+namespace utilities::final_action
 {
     template<typename RollbackFn, typename CommitFn>
     struct [[nodiscard]] TransactionalScope

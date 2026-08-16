@@ -31,7 +31,7 @@ namespace
     constexpr size_t BITS_IN_BYTE {8};
 }
 
-namespace Base64
+namespace utilities::bas64
 {
     std::string base64Encode(const std::string &str)
     {

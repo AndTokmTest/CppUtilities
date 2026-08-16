@@ -11,13 +11,21 @@ Description : ThreadUtilities.cpp
 
 #include <thread>
 
-namespace ThreadUtilities
+namespace utilities::threading
 {
     bool setThreadCore(const uint32_t coreId) noexcept
     {
         cpu_set_t cpuSet {};
         CPU_ZERO(&cpuSet);
         CPU_SET(coreId, &cpuSet);
+        return 0 == pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &cpuSet);
+    }
+
+    bool unsetThreadCore(const uint32_t coreId) noexcept
+    {
+        cpu_set_t cpuSet {};
+        CPU_ZERO(&cpuSet);
+        CPU_CLR(coreId, &cpuSet);
         return 0 == pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &cpuSet);
     }
 

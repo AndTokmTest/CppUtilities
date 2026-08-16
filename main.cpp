@@ -18,7 +18,6 @@ Description : C++ Utilities
 #include <fstream>
 #include <charconv>
 #include <optional>
-#include <cassert>
 
 #include <x86intrin.h>
 #include <cstring>
@@ -30,6 +29,7 @@ Description : C++ Utilities
 #include "PerfUtilities.hpp"
 #include "Testing.hpp"
 #include "Random.hpp"
+#include "Arrays.hpp"
 
 
 #include "FinalAction.hpp"
@@ -84,7 +84,7 @@ namespace StringUtilities
 
 namespace StringUtilitiesTests
 {
-    using namespace StringUtilities;
+    using namespace utilities::strings;
 
     void split_test_1()
     {
@@ -117,17 +117,17 @@ namespace StringUtilitiesTests
 
             if (std::string str(base); not str.empty())
             {
-                StringUtilities::trim_1(str);
+                utilities::strings::trim_1(str);
                 std::cout << std::quoted(str) << std::endl;
             }
             if (std::string str(base); not str.empty())
             {
-                StringUtilities::trim_2(str);
+                utilities::strings::trim_2(str);
                 std::cout << std::quoted(str) << std::endl;
             }
             if (std::string str(base); not str.empty())
             {
-                StringUtilities::trim_3(str);
+                utilities::strings::trim_3(str);
                 std::cout << std::quoted(str) << std::endl;
             }
         }
@@ -155,7 +155,7 @@ namespace StringUtilitiesTests
         std::string str { "0123456789___________________" };
         std::cout << std::quoted(str) << "  " << str.capacity() << std::endl;
 
-        slice_string(str, 3, 8);
+        StringUtilities::slice_string(str, 3, 8);
 
         std::cout << std::quoted(str) << "  " << str.capacity() << std::endl;
     }
@@ -171,33 +171,35 @@ namespace FileUtilities_Tests
 {
     const std::string testFilePath { R"(/home/andtokm/DiskS/Temp/Folder_For_Testing/test_file.txt)" };
 
+    namespace futils = utilities::files;
+
     void ReadFile()
     {
-        std::string text = FileUtilities::ReadFile(testFilePath);
+        std::string text = futils::ReadFile(testFilePath);
         std::cout << text << std::endl;
     }
 
     void ReadFile2String()
     {
         std::string text;
-        FileUtilities::ReadFile2String(testFilePath, text);
+        futils::ReadFile2String(testFilePath, text);
         std::cout << text << std::endl;
     }
 
     void FileSize()
     {
-        std::cout << FileUtilities::getFileSize(testFilePath) << std::endl;
-        std::cout << FileUtilities::getFileSizeFS(testFilePath) << std::endl;
+        std::cout << futils::getFileSize(testFilePath) << std::endl;
+        std::cout << futils::getFileSizeFS(testFilePath) << std::endl;
     }
 
     void WriteToFile()
     {
-        int32_t _ = FileUtilities::WriteToFile(testFilePath, "12345");
+        int32_t _ = futils::WriteToFile(testFilePath, "12345");
     }
 
     void AppendToFile()
     {
-        int32_t bytesWriten = FileUtilities::AppendToFile(testFilePath, "12345");
+        int32_t bytesWriten = futils::AppendToFile(testFilePath, "12345");
         std::cout << bytesWriten << std::endl;
     }
 }
@@ -206,8 +208,8 @@ namespace Base64Tests
 {
     void Test()
     {
-        //const std::string result = Base64::base64Encode("111111111122222222222223333333333333");
-        const std::string result = Base64::base64Encode2("Man");
+        //const std::string result = utilities::bas64::base64Encode("111111111122222222222223333333333333");
+        const std::string result = utilities::bas64::base64Encode2("Man");
         std::cout << result << std::endl;
 
     }
@@ -216,7 +218,7 @@ namespace Base64Tests
 
 namespace TimeMeasurement
 {
-    using namespace PerfUtilities;
+    using namespace utilities::perf;
 
     void doSomething()
     {
@@ -290,7 +292,7 @@ namespace StringUtilitiesTests
 
 namespace HexConverter_Tests
 {
-    using namespace HexConverter;
+    using namespace utilities::hex;
 
     constexpr std::array<char, 16> table { '0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F'};
 
@@ -328,6 +330,8 @@ namespace HexConverter_Tests
 
 namespace final_action_test
 {
+    namespace final_action = utilities::final_action;
+
     void test_1()
     {
         auto cleanup = []{ std::cout << "Cleanup-1" << std::endl; };
@@ -416,7 +420,7 @@ namespace final_action_test
 
 namespace testing_utils
 {
-    using namespace testing;
+    using namespace utilities::testing;
 
     void test_assert_equal()
     {
@@ -442,8 +446,7 @@ namespace testing_utils
 
     void test_assert_null()
     {
-        [[maybe_unused]]
-        int *ptr = new int(1);
+        // int *ptr = new int(1);
         // AssertNotNull(ptr);
         // AssertNotNull(ptr, "Shall not be null");
 
@@ -452,20 +455,141 @@ namespace testing_utils
     }
 }
 
-// TODO: BitUtils
-//      - check bit is set
-//      - set bit
-//      - unset bit
-//      - check is Odd
-//      - check is Even
+
+namespace scoped_timer_tests
+{
+    using namespace std::chrono_literals;
+    using namespace utilities::perf;
+
+    void tests()
+    {
+        ScopedTimer timer { "Timer" };
+
+        std::this_thread::sleep_for(100ms);
+        std::cout << timer.getElapsedTime() << std::endl;
+
+        std::this_thread::sleep_for(155ms);
+        std::cout << timer.getElapsedTimeAndReset() << std::endl;
+
+        std::this_thread::sleep_for(123ms);
+    }
+}
+
+namespace utilities::arrays::tests
+{
+    void assertTrue(const bool condition)
+    {
+        if (!condition)
+            std::terminate();
+    }
+
+    void testEmpty()
+    {
+        constexpr auto result = array_cat<int>();
+        static_assert(result.empty());
+        static_assert(result.size() == 0);
+        assertTrue(result.empty());
+    }
+
+    void testSingleArray()
+    {
+        constexpr std::array source { 1, 2, 3 };
+
+        constexpr auto result = array_cat(source);
+        static_assert(result.size() == 3);
+        static_assert(result[0] == 1);
+        static_assert(result[1] == 2);
+        static_assert(result[2] == 3);
+        static_assert(result == source);
+    }
+
+    void testTwoArrays()
+    {
+        constexpr std::array first { 1, 2, 3 };
+        constexpr std::array second { 4, 5 };
+        constexpr auto result = array_cat(first, second);
+
+        static_assert(result.size() == 5);
+        static_assert(result[0] == 1);
+        static_assert(result[1] == 2);
+        static_assert(result[2] == 3);
+        static_assert(result[3] == 4);
+        static_assert(result[4] == 5);
+        static_assert(result == std::array { 1, 2, 3, 4, 5 });
+    }
+
+
+    void testMultipleArrays()
+    {
+        constexpr std::array first { 1, 2 };
+        constexpr std::array second { 3, 4 };
+        constexpr std::array third { 5, 6 };
+        constexpr std::array fourth { 7, 8, 9 };
+        constexpr auto result = array_cat(first, second, third, fourth);
+
+        static_assert(result.size() == 9);
+        static_assert(result == std::array { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+    }
+
+    void testEmptyArrays()
+    {
+        constexpr std::array<int, 0> first {};
+        constexpr std::array second { 1, 2 };
+        constexpr std::array<int, 0> third {};
+        constexpr std::array fourth { 3, 4 };
+        constexpr auto result = array_cat(first, second, third, fourth);
+
+        static_assert(result.size() == 4);
+        static_assert(result == std::array { 1, 2, 3, 4 });
+    }
+
+    void testAllEmptyArrays()
+    {
+        constexpr std::array<int, 0> first {}, second {}, third {};
+        constexpr auto result = array_cat(first, second, third);
+
+        static_assert(result.empty());
+        static_assert(result.empty());
+    }
+
+    void testDifferentSizes()
+    {
+        constexpr std::array first  { 1 };
+        constexpr std::array second { 2, 3, 4 };
+        constexpr std::array third  { 5, 6, 7, 8, 9 };
+        constexpr auto result = array_cat(first, second, third);
+
+        static_assert(result.size() == 9);
+        static_assert(result == std::array { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+    }
+
+    void runAllTests()
+    {
+        testEmpty();
+        testSingleArray();
+        testTwoArrays();
+        testMultipleArrays();
+        testEmptyArrays();
+        testAllEmptyArrays();
+        testDifferentSizes();
+    }
+}
+
+
 
 int main([[maybe_unused]] int argc,
          [[maybe_unused]] char** argv)
 {
     const std::vector<std::string_view> args(argv + 1, argv + argc);
 
+    /*
+    std::cout << std::quoted(utilities::strings::trimEx("  12  ")) << std::endl;
+    std::cout << std::quoted(utilities::strings::trim("  12  ")) << std::endl;
+    std::cout << std::quoted(utilities::strings::trimEx("  12  34 ")) << std::endl;
+    std::cout << std::quoted(utilities::strings::trim("  12  34 ")) << std::endl;
+    */
 
-    std::cout << "hello" << std::endl;
+    // scoped_timer_tests::tests();
 
     // StringUtilitiesTests::split_test_1();
     // StringUtilitiesTests::strip_string_test();
@@ -473,7 +597,7 @@ int main([[maybe_unused]] int argc,
     // StringUtilitiesTests::remove_chars_from_string_test();
     // StringUtilitiesTests::Update_string_test();
     // StringUtilitiesTests::Random_String();
-    // StringUtilitiesTests::stringToChunks_Test();
+    StringUtilitiesTests::stringToChunks_Test();
     // StringUtilitiesTests::Trim_Test();
 
     // FileUtilities_Tests::ReadFile();
@@ -503,20 +627,22 @@ int main([[maybe_unused]] int argc,
     // testing_utils::test_assert_false();
     // testing_utils::test_assert_null();
 
+    // utilities::arrays::tests::runAllTests();
+
     /*
     {
         const auto v = utilities::random::getRandomInRange<int>(1.0, 20.0);
         std::cout << v << std::endl;
     }
-
     {
         const auto v = utilities::random::getRandomInRange<double>(1.0, 20.0);
         std::cout << v << std::endl;
+    }
+    {
+        std::cout << utilities::random::getRandomInt() << std::endl;
+        std::cout << utilities::random::randomString(64) << std::endl;
     }*/
 
-    
-    int x = 10;
-    assert(x > 0);
 
 
     return EXIT_SUCCESS;
